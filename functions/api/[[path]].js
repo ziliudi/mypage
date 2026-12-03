@@ -1,7 +1,7 @@
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers}});
 const enc=s=>new TextEncoder().encode(s);const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function hmac(secret,data){const k=await crypto.subtle.importKey('raw',enc(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);return new Uint8Array(await crypto.subtle.sign('HMAC',k,enc(data)));}
-async function hashPassword(password,salt){const key=await crypto.subtle.importKey('raw',enc(password),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:unb64(salt),iterations:310000,hash:'SHA-256'},key,256));}
+async function hashPassword(password,salt){const key=await crypto.subtle.importKey('raw',enc(password),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:unb64(salt),iterations:100000,hash:'SHA-256'},key,256));}
 async function newPassword(p){const salt=b64(crypto.getRandomValues(new Uint8Array(16)));return {salt,hash:await hashPassword(p,salt)};}
 async function verifyPassword(p,u){return (await hashPassword(p,u.salt))===u.password_hash;}
 async function session(env,id){const payload=b64(enc(JSON.stringify({id,exp:Date.now()+8*60*60*1000})));return payload+'.'+b64(await hmac(env.SESSION_SECRET,payload));}
